@@ -1,7 +1,10 @@
 [gd_scene format=3 uid="uid://r324lcno34ln"]
 
+[ext_resource type="Script" uid="uid://cixyebny82j41" path="res://Scripts/MainController.cs" id="1_jjgbg"]
+
 [node name="Main" type="Control" unique_id=852314114]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
+script = ExtResource("1_jjgbg")
