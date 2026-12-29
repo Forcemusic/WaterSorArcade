@@ -1,14 +1,13 @@
 using Godot;
-using WaterSortArcade.Core;
 
 public partial class MainController : Control
 {
-	// Called when the node enters the scene tree for the first time.
+	// Godot llama a este método al entrar la escena principal en el árbol.
 	public override void _Ready()
-	}
+	{
 	}
 
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
+	// Godot llama a este método en cada frame mientras la escena está activa.
 	public override void _Process(double delta)
 	{
 	}
