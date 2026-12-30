@@ -1,78 +1,106 @@
 #nullable enable
 
+using System;
+
 namespace WaterSortArcade.Core;
 
-//Esta clase es la encargada de generar los niveles en orden inverso.
-public class LevelGenerator
+//Esta clase contiene funciones esenciales que se usaran para la creacion de niveles.
+public class Aux
 {
     private const int CAPACIDAD_MAXIMA = 4;
 
-    /// <summary>
-    /// Genera un tablero nuevo para el nivel y la semilla indicados.
-    /// Consejo: primero crea el estado resuelto, luego desordénalo mediante movimientos
-    /// inversos válidos y conserva una forma de reconstruir el estado inicial.
-    /// </summary>
-    public ListaEnlazadaTubos Generar(int nivel, int semilla)
+    //Esta funcion se usa para obtener la cantidad de colores segun el nivel.
+    public static int ObtenerCantidadColores(int nivel)
     {
-        throw new NotImplementedException("Falta implementar la generación del tablero.");
+        if(nivel < 13)
+        {
+            return (nivel / 2) + (nivel % 2) + 1;
+
+        } else
+        {
+            return 7;
+        }
     }
 
-    /// <summary>
-    /// Reconstruye exactamente el mismo tablero inicial usando nivel y semilla.
-    /// Consejo: no regeneres otra variación aleatoria; reutiliza la misma semilla
-    /// y los mismos movimientos de desordenamiento.
-    /// </summary>
-    public ListaEnlazadaTubos Reconstruir(int nivel, int semilla)
+
+    //Esta funcion devolvera un color dependiendo del indice
+    public static NodeColor.Colores ObtenerColor(int indice)
     {
-        throw new NotImplementedException("Falta implementar la reconstrucción con la semilla.");
+        switch (indice)
+        {
+            case 1:
+                return NodeColor.Colores.Rojo;
+            case 2:
+                return NodeColor.Colores.Verde;
+            case 3:
+                return NodeColor.Colores.Azul;
+            case 4:
+                return NodeColor.Colores.Amarillo;
+            case 5:
+                return NodeColor.Colores.Marron;
+            case 6:
+                return NodeColor.Colores.Negro;
+            case 7:
+                return NodeColor.Colores.Blanco;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(indice), "El indice no corresponde a un valor valido.");
+        }
     }
 
-    /// <summary>
-    /// Calcula cuántos colores tendrá el nivel.
-    /// Consejo: sigue la tabla acordada y valida niveles menores que 1.
-    /// Los niveles 1-2 usan 2, 3-4 usan 3, 5-6 usan 4 y los siguientes suben de forma controlada.
-    /// </summary>
-    public int ObtenerCantidadColores(int nivel)
+ 
+    // cantidad de tubos = cantidad de colores + dos tubos vacíos.
+    public static int ObtenerCantidadTubos(int nivel)
     {
-        throw new NotImplementedException("Falta implementar el cálculo de dificultad.");
+        return ObtenerCantidadColores(nivel) + 2;
     }
 
-    /// <summary>
-    /// Calcula el total de tubos como cantidad de colores más dos tubos vacíos.
-    /// Consejo: primero llama a ObtenerCantidadColores y suma dos.
-    /// </summary>
-    public int ObtenerCantidadTubos(int nivel)
+
+
+    //Esta funcion se encarga de poder lograr crear un estado resuelto que se reinvertira 
+    //En la creacion de nivele.
+    public static ListaEnlazadaTubos CrearEstadoResuelto(int cantidadColores)
     {
-        throw new NotImplementedException("Falta implementar el cálculo de tubos.");
+        ListaEnlazadaTubos ListaTubos = new ListaEnlazadaTubos();
+        Tube tubo;
+        for (int i = 0; i < cantidadColores; i++)
+        {
+             tubo = new Tube();
+
+            for (int j = 0; j < CAPACIDAD_MAXIMA; j++)
+            {
+                tubo.InsertarCapaEnLaCima(ObtenerColor(i+1));
+            }
+            ListaTubos.InsercionAlFinal(tubo);
+        }
+
+        tubo = new Tube();
+        ListaTubos.InsercionAlFinal(tubo);
+        tubo = new Tube();
+        ListaTubos.InsercionAlFinal(tubo);
+
+        return ListaTubos;
+
     }
 
-    /// <summary>
-    /// Crea tubería comenzando por tubos completos y puros.
-    /// Consejo: crea un tubo por color, inserta sus cuatro capas y después crea dos tubos vacíos.
-    /// Usa la cantidad definida por la hoja de ruta y nunca excedas cuatro capas por tubo.
-    /// </summary>
-    private ListaEnlazadaTubos CrearEstadoResuelto(int cantidadColores)
+    // Valida que mover una capa inversa produzca un estado que pueda deshacerse
+    // con una jugada normal, la cual transfiere el grupo superior completo.
+    public static bool MovimientoInversoValido(
+        Tube? origen,
+        Tube? destino,
+        NodeColor.Colores colorEsperado)
     {
-        throw new NotImplementedException("Falta implementar el estado resuelto inicial.");
-    }
+        if (origen is null || destino is null || ReferenceEquals(origen, destino) ||
+            origen.EstaVacio() || destino.EstaLLeno() ||
+            origen.ConsultarColorSuperior() != colorEsperado ||
+            destino.ConsultarColorSuperior() == colorEsperado)
+        {
+            return false;
+        }
 
-    /// <summary>
-    /// Desordena el estado resuelto mediante movimientos inversos que siguen las reglas del juego.
-    /// Consejo: para evitar movimientos ilegales, verifica el origen, el destino, el espacio disponible
-    /// y la coincidencia de colores antes de ejecutar cada operación.
-    /// </summary>
-    private void Desordenar(ListaEnlazadaTubos tablero, int nivel, int semilla)
-    {
-        throw new NotImplementedException("Falta implementar el desordenamiento reproducible.");
+        // Al deshacer, el destino sera el origen actual. Debe estar vacio tras retirar
+        // la capa o tener el mismo color arriba para aceptar la capa de vuelta.
+        NodeColor? capaDebajoDelOrigen = origen.DevolverNodo(2);
+        return capaDebajoDelOrigen is null || capaDebajoDelOrigen.Color == colorEsperado;
     }
-
-    /// <summary>
-    /// Convierte un índice entero en uno de los colores disponibles.
-    /// Consejo: validarlo fuera de este método evita crear índices que no existan.
-    /// No agregues nuevos colores al enum sin ajustar las reglas de dificultad.
-    /// </summary>
-    private NodeColor.Colores ObtenerColor(int indice)
-    {
-        throw new NotImplementedException("Falta implementar la conversión de índice a color.");
-    }
+  
 }

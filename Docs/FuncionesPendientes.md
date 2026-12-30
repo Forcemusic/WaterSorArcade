@@ -1,146 +1,97 @@
-# Funciones pendientes y guía de implementación
+# Estado del proyecto y funciones pendientes
 
-Este documento registra lo que falta implementar según la hoja de ruta. Las notas están aquí para no mezclar instrucciones de trabajo con el código fuente. No se deben usar arreglos ni colecciones predefinidas para almacenar tubos, capas o récords. Se conserva la decisión del proyecto de usar `ListaEnlazadaTubos` para el tablero, no `SimpleLinkedList<T>`.
+## Resumen: que tenemos
 
-## Estado actual de las estructuras
+El repositorio contiene un proyecto Godot .NET llamado **WaterSortArcade**, con C# como lenguaje de la logica. La escena principal actual es `Scenes/main.tscn` y carga un `MainController` vacio; por tanto, la interfaz y el flujo de juego todavia no estan implementados.
 
-- `NodeColor` representa una capa: contiene su color y un enlace al siguiente nodo.
-- `Tube` administra sus propios nodos `NodeColor`; la cima es la capa que se retira primero.
-- `NodeTube` contiene un objeto `Tube` y el enlace al siguiente nodo del tablero.
-- `ListaEnlazadaTubos` enlaza los tubos. Ya permite insertar al inicio y al final, obtener un tubo por posición, comprobar si está vacía y recorrer/mostrar los tubos.
-- `Tube.mostrar()` ya recorre y muestra sus colores. No es una tarea pendiente.
+En `Core` ya se comenzo el modelo con estructuras enlazadas propias:
 
-## Estado de `Tube.cs`
+- `NodeColor` representa una capa de color y su enlace a la siguiente.
+- `Tube` guarda las capas de un tubo; la cabeza de la lista es la cima. La capacidad es cuatro.
+- `NodeTube` enlaza los tubos del tablero.
+- `ListaEnlazadaTubos` guarda los tubos sin usar `List<T>` ni arreglos.
+- `WaterSortGame` contiene metodos para administrar tubos, validar movimientos y comprobar victoria o bloqueo; aun falta conectarlo con la carga de niveles y completar/pruebar el reinicio.
+- `LevelGenerator` es codigo del plan anterior basado en semillas. No representa la solucion final y tiene metodos incompletos. Su destino se explica en la seccion de niveles.
 
-La implementación de las operaciones descritas en la hoja de ruta está terminada y compila. Para cerrar esta etapa, falta ejecutar las pruebas enumeradas en «Pruebas antes de pasar a la interfaz» y corregir cualquier fallo que aparezca. La compilación por sí sola no demuestra que todos los movimientos funcionen.
+La capa visual de Godot solo debera representar estos objetos. No almacenara una copia paralela de tubos o capas.
 
-## Estado del motor (`WaterSortGame.cs`)
+## Decisiones que guian el trabajo
 
-Las operaciones principales ya tienen una estructura funcional:
+1. El nombre del producto es **WaterSortArcade**.
+2. Los tubos del tablero se guardan en `ListaEnlazadaTubos`; cada tubo conserva su propia lista de capas. No se reemplazara por `SimpleLinkedList<T>`.
+3. Los niveles seran predefinidos, elegidos por numero mediante `Niveles.CrearNivel(int nivel)`. No se usaran semillas ni tableros aleatorios.
+4. Cada nivel tendra una solucion conocida. Se puede escribir directamente su configuracion o partir de un tablero resuelto y ejecutar una secuencia fija de movimientos inversos; nunca se elegiran esos movimientos al azar.
+5. Cada color tiene cuatro capas y se proponen dos tubos vacios: total de tubos = cantidad de colores + 2.
+6. `Core` no dependera de Godot. Scripts y escenas consultaran al motor y mostraran el resultado.
+7. No usar arreglos ni colecciones predefinidas para almacenar tubos, capas o records.
 
-- Agregar y consultar tubos.
-- Validar posiciones y delegar movimientos a `Tube`.
-- Detectar victoria.
-- Buscar movimientos válidos para detectar bloqueo.
-- Reservar `ReiniciarNivel()` para integrarlo después de crear el generador.
+## Estructura estandar de los doce niveles
 
-Antes de continuar, conviene probar el motor con movimientos válidos e inválidos. Al menos una jugada debe cambiar los tubos y una jugada rechazada no debe modificarlos. `EstaGanado()` debe comprobar una lista no vacía y un tablero vacío debe manejarse como un caso válido solo si así se define en las pruebas.
+La hoja de ruta define los niveles iniciales y una progresion creciente. Para completar los doce metodos de la plantilla, se propone continuar esa progresion por parejas y llegar hasta siete colores; confirma este detalle con el equipo/profesor si la tabla de la consigna especifica otra cosa:
 
-## Siguiente etapa: generador de niveles (`LevelGenerator.cs`)
+| Nivel | Colores | Tubos totales | Tubos vacios |
+|---|---:|---:|---:|
+| 1-2 | 2 | 4 | 2 |
+| 3-4 | 3 | 5 | 2 |
+| 5-6 | 4 | 6 | 2 |
+| 7-8 | 5 | 7 | 2 |
+| 9-10 | 6 | 8 | 2 |
+| 11-12 | 7 | 9 | 2 |
 
-### Propósito y responsabilidad
+La tabla define el tamano, no el tablero mezclado final. Cada nivel necesita su propia disposicion fija y debe empezar sin estar resuelto.
 
-`WaterSortGame` será el dueño de las reglas del tablero. Mantendrá una `ListaEnlazadaTubos` y coordinará los objetos `Tube`. No tendrá referencias a Godot, escenas, botones ni nodos visuales. La lista se queda a cargo de enlazar y buscar tubos; cada `Tube` administra sus propias capas y puede transferir capas a otro tubo.
+## Que hacer con `LevelGenerator.cs`
 
-### Cómo construiremos el archivo
+`LevelGenerator` pertenece al diseno anterior: recibe una semilla y pretendia generar/reconstruir tableros. **No sera el selector de niveles y no se debe conectar a la partida.** La clase nueva `Niveles` sera la responsable de seleccionar los doce tableros fijos.
 
-1. **Crear el estado del tablero.** Agregar un campo privado de tipo `ListaEnlazadaTubos`. El constructor inicializa una lista vacía. No guardar los tubos en arreglos ni colecciones predefinidas.
-2. **Agregar y consultar tubos.** Crear un método público que reciba un `Tube` y lo agregue a la lista, y otro que devuelva un tubo por posición delegando en `DevolverTubo`. Mantener la numeración desde 1 que usa actualmente la lista.
-3. **Intentar una jugada.** Crear un método que reciba posición de origen y destino. Primero rechaza posiciones iguales; después obtiene ambos tubos. Si alguna búsqueda devuelve `null`, devuelve que la jugada no se realizó. Si ambos existen, llama `origen.TransferirCapasA(destino)` y devuelve ese resultado. Así el motor coordina la jugada y `Tube` ejecuta el traslado de capas.
-4. **Detectar victoria.** Recorrer los nodos de `ListaEnlazadaTubos`. La partida está ganada solo si cada tubo está vacío o está completo y puro (`Tube.EstaCompleto()`). Si encuentra un tubo parcialmente lleno o mezclado, devuelve `false`.
-5. **Detectar bloqueo sin alterar el tablero.** Recorrer todos los pares de tubos distintos. Hay movimiento posible cuando un origen no está vacío, un destino no está lleno y el destino está vacío o su color superior coincide con el del origen. No llamar a `TransferirCapasA` para probar posibilidades, porque esa operación modifica el tablero. Devolver bloqueado solo si no existe ningún movimiento legal y todavía no se ganó.
-6. **Preparar el reinicio.** El reinicio debe reconstruir el mismo tablero inicial, no vaciarlo y crear uno distinto. Para ello se conservarán nivel y semilla inicial y se solicitará al `LevelGenerator` volver a crear el tablero. Como `LevelGenerator` se desarrolla después, dejar esta operación para integrarla cuando exista; el tiempo no se reinicia aquí, pues lo administra el controlador/administrador de partida.
+Al completar la plantilla `Niveles.cs`:
 
-### Orden recomendado de implementación
+1. Revisar si `CrearEstadoResuelto`, la conversion de colores o el calculo de tubos son ayudas utiles para todos los niveles. Si se reutilizan, moverlas a `Niveles` como metodos compartidos apropiados.
+2. Escribir en cada nivel una configuracion o secuencia inversa especifica, fija y comprobable.
+3. Eliminar `Generar(nivel, semilla)`, `Reconstruir(nivel, semilla)` y `Desordenar(..., semilla)`; no sustituirlos por otra semilla.
+4. Conservar `MovimientoInversoValido` solo si se usa para comprobar las secuencias fijas. Si no se usa, retirar `LevelGenerator.cs` una vez que ninguna otra clase dependa de el.
+5. Confirmar que el proyecto compila tras retirar las funciones incompletas. Actualmente `Generar` no tiene una ruta que devuelva un tablero.
 
-Primero crear la clase y probar agregar/consultar tubos; después implementar e inspeccionar movimientos; luego victoria; después bloqueo. Integrar el reinicio cuando esté disponible `LevelGenerator`. Tras cada método, compilar y verificar tanto resultados válidos como entradas inválidas. El orden evita que la interfaz dependa de reglas incompletas.
+## Siguiente trabajo, en orden
 
-### Objetivo de `LevelGenerator.cs`
+### 1. Terminar niveles y motor
 
-Crear un tablero de partida desordenado a partir de una solución conocida. El objetivo no es mezclar colores al azar sin control: cada movimiento de mezcla debe ser inversible mediante una jugada legal del juego.
+- Completar cada metodo `CrearNivel1` a `CrearNivel12` de la plantilla en `Core/Niveles.cs`.
+- En cada nivel, crear la cantidad de tubos indicada, llenar exactamente cuatro capas por cada color y dejar dos tubos vacios.
+- Asegurar que la disposicion no este resuelta y verificar una secuencia legal que resuelva el tablero.
+- Hacer que `WaterSortGame` cargue el nivel numerado y reinicie recreando ese mismo nivel. El reinicio del tablero no debe cambiar el reloj.
+- Probar movimientos permitidos y rechazados, victoria, bloqueo, indices invalidos y reinicio determinista.
 
-### Datos que debe calcular
+### 2. Construir la pantalla jugable
 
-Para un nivel recibido como parámetro:
+Crear `Game.tscn`, `Tube.tscn`, `GameController.cs` y `TubeView.cs`. Al seleccionar tubos, el controlador llama a `WaterSortGame`; el motor hace el movimiento y la vista vuelve a dibujar el estado. No manipular nodos de color desde la interfaz.
 
-- Nivel 1 y 2: 2 colores y 4 tubos.
-- Nivel 3 y 4: 3 colores y 5 tubos.
-- Nivel 5 y 6: 4 colores y 6 tubos.
-- Nivel 7 y siguientes: subir de forma controlada la cantidad de colores y mantener siempre `tubos = colores + 2`.
-- La capacidad de cada tubo será siempre 4.
-- Cada color deberá aparecer exactamente cuatro veces.
+### 3. Construir el carrusel arcade
 
-### Construcción de la solución inicial
+Crear las pantallas de Presentacion, Demo y Records y cambiar entre ellas cada cinco segundos. Centralizar creditos: C agrega uno; S inicia solo si hay credito y consume uno.
 
-1. Crear una lista enlazada de tubos vacía.
-2. Crear un tubo completo por cada color.
-3. Insertar en él las cuatro capas del mismo color.
-4. Agregar dos tubos vacíos para permitir movimientos.
-5. Agregar todos los tubos a `ListaEnlazadaTubos` sin usar arreglos ni colecciones predefinidas para el tablero.
+### 4. Implementar tiempo y fin de partida
 
-El estado inicial debe quedar completo y puro por color, con dos tubos vacíos. No hay que usar una representación visual para construir este estado.
+Agregar dos minutos por nivel, cronometro total, avance al ganar y Game Over al agotarse el tiempo. Reiniciar por bloqueo conserva el tiempo del nivel; al avanzar, el tiempo del nivel vuelve a cero y el tiempo total se conserva.
 
-### Generación mediante movimientos inversos
+### 5. Implementar records
 
-1. Recibir una semilla entera y crear un generador reproducible con esa semilla.
-2. Seleccionar pares de tubos que permitan un movimiento legal.
-3. Ejecutar solo movimientos inversibles: se puede tomar el grupo superior del origen si el destino está vacío o comparte el mismo color arriba.
-4. Repetir el número de movimientos según la dificultad del nivel.
-5. Al terminar, conservar la semilla y el nivel usados para generar el mismo tablero.
+Crear `Record` y una lista enlazada Top 10, ordenar por nivel descendente y tiempo ascendente, seleccionar tres caracteres en pantalla y persistir datos en `user://records.txt`. La plantilla inicial puede estar en `Data/Records.txt`.
 
-Consejo práctico: evita repetir continuamente movimientos que no cambien el tablero y conserva una solución conocida mediante una secuencia de movimientos invertidos. Antes de considerar válido un nivel, comprueba que existe al menos una secuencia legal hacia el estado resuelto.
+### 6. Documentar, probar y exportar
 
-### Métodos recomendados
+Completar manuales, probar el juego completo, exportar para Windows y probar el ejecutable sin abrir Godot ni Visual Studio. Usar audio original o con licencia compatible; no distribuir musica comercial sin permiso.
 
-- `Generar(int nivel, int semilla)`: devuelve una `ListaEnlazadaTubos` lista para el motor.
-- `GenerarNivel(int nivel)`: genera una semilla a partir del nivel o usa una semilla proporcionada por el administrador de partida.
-- `Reconstruir(int nivel, int semilla)`: devuelve exactamente el tablero original del mismo nivel y semilla.
-- Métodos privados para calcular colores, crear el estado resuelto y desordenarlo.
+## Pruebas del nucleo que faltan
 
-Los nombres son orientativos; debe mantenerse una única interfaz entre el generador y `WaterSortGame`. No cambies `ReiniciarNivel()` hasta tener una forma clara de entregar el tablero reconstruido al motor.
+- Un tubo acepta cuatro capas y rechaza la quinta.
+- Retirar una capa actualiza cima y contador; contar un grupo no altera el tubo.
+- Solo un tubo lleno de un color es completo y puro.
+- Se permite mover hacia un tubo vacio o del mismo color; no hacia un color distinto, el mismo tubo o un tubo lleno.
+- Si el destino no tiene espacio para todo el grupo, solo se mueve lo que cabe.
+- Posiciones inexistentes devuelven `null` y un movimiento rechazado no modifica el tablero.
+- Los doce niveles respetan la tabla, son reproducibles, no empiezan resueltos y tienen una solucion legal.
 
-### Integración con `WaterSortGame`
+## Records: responsabilidades pendientes
 
-El flujo previsto será:
-
-- `LevelGenerator` crea o reconstruye una `ListaEnlazadaTubos`.
-- `WaterSortGame` reemplaza o recibe esa lista y comienza con el tablero generado.
-- `ReiniciarNivel()` pide al generador reconstruir el nivel con su semilla original.
-- El tiempo no se reinicia desde el generador ni desde `ReiniciarNivel()`; lo administra el controlador de partida.
-
-No mezcles la lógica de generación dentro de `GameController`. El generador pertenece a `Core` y no debe conocer botones, señales o escenas.
-
-### Pruebas obligatorias
-
-1. Cada nivel crea exactamente dos tubos vacíos.
-2. El total de tubos es `cantidad de colores + 2`.
-3. Cada color aparece exactamente cuatro veces.
-4. Ningún tubo supera cuatro capas.
-5. La reconstrucción con el mismo nivel y semilla produce el mismo tablero.
-6. Reiniciar no modifica el tiempo acumulado.
-7. Invertir la secuencia de movimientos de desordenamiento conduce a un tablero resuelto.
-8. La generación con diferentes semillas produce variaciones sin depender del estado visual de Godot.
-
-## Récords
-
-### `Record.cs`
-
-Representar un registro con iniciales, nivel y tiempo, además del enlace al siguiente `Record` si se usa como nodo de la lista de récords. Validar los datos al crear o registrar el resultado.
-
-### `RecordList.cs`
-
-Implementar la lista enlazada de récords sin `List<Record>` ni arreglos.
-
-Funciones necesarias:
-- Insertar en el lugar correcto, ordenando primero por nivel descendente y luego por tiempo ascendente.
-- Informar si un resultado entraría al Top 10.
-- Mantener como máximo diez nodos; al exceder el límite, desconectar el último.
-- Recorrer los registros para mostrarlos o guardarlos.
-
-La persistencia en `user://records.txt` y la lectura de la plantilla `Data/Records.txt` pueden integrarse desde un controlador de Godot usando `FileAccess`; mantener la estructura lógica de récords enlazada.
-
-## Pruebas antes de pasar a la interfaz
-
-Crear pruebas o verificaciones pequeñas para confirmar:
-- Insertar cinco capas en un tubo deja cuatro y rechaza la quinta.
-- Retirar una capa reduce el contador y actualiza la cima.
-- Contar grupo devuelve el tamaño correcto y no cambia el tubo.
-- Tubo completo de un solo color es puro; incompleto o mezclado no lo es.
-- Movimiento a un tubo vacío y a uno con la cima del mismo color funciona.
-- Movimiento hacia otro color, al mismo tubo o hacia uno lleno no altera el tablero.
-- Movimiento con menos espacio que capas consecutivas solo traslada las que caben.
-- Buscar posiciones inexistentes devuelve `null`.
-
-## Más adelante: Godot e interfaz
-
-Una vez validado `Core`, faltan las escenas y controladores descritos en la ruta: `Presentation`, `Demo`, `Records`, `Game`, `Tube` y `GameOver`; carrusel de cinco segundos; créditos; interacción con tubos; temporizador de 120 segundos; Game Over; selección visual de iniciales; carga y guardado de récords. Los controladores en `Scripts` deben llamar al motor y mostrar sus resultados, no implementar por su cuenta las reglas del tablero.
+`Record.cs` representara iniciales, nivel y tiempo, y el enlace al siguiente registro. `RecordList.cs` insertara ordenadamente, informara si un resultado entra en el Top 10, limitara la lista a diez nodos y permitira recorrerla para mostrar/guardar. No usar arreglos ni `List<Record>`.

@@ -1,7 +1,6 @@
 #nullable enable
 
 using System;
-using System.Text.RegularExpressions;
 
 namespace WaterSortArcade.Core;
 
@@ -30,7 +29,7 @@ public class Tube
 
             CapaSuperior = Capa;
 
-            Contador += 1;
+            Contador ++; //Insercion al inicio.
 
             return true;
         }
@@ -41,9 +40,11 @@ public class Tube
     }
 
     // Retira y devuelve el color de la capa superior, o null si el tubo está vacío.
+
     public NodeColor.Colores? RetirarCapaSuperior()
     {
         NodeColor? capaRetirada = CapaSuperior;
+
         if (capaRetirada is null)
         {
             return null;   //Si es null entonces devuelve null sino se ejecutura lo siguiente:
@@ -67,7 +68,7 @@ public class Tube
         }
     }
 
-    public bool EstaVacio()
+    public bool EstaVacio() //Metodo que devuelve un valor booleano para indicar si el tubo esta vacio.
     {
         return CapaSuperior is null;  //Operacion que devuelve un boleano
     }
@@ -82,14 +83,23 @@ public class Tube
         return Contador == CAPACIDAD_MAXIMA; //Esta operacion deuelve un booleano
     }
 
-    public void mostrar()
-    {
-        NodeColor? Actual = CapaSuperior;
-
-        while (Actual != null)
+    public NodeColor? DevolverNodo(int pos) //Esta funcion devolvera el nodo                        
+    {                                       //Dada una determinada posicion
+        if (pos > 0 && pos <= Contador)
         {
-            Console.WriteLine(Actual.Color);
-            Actual = Actual.Siguiente;
+
+            NodeColor? Actual = CapaSuperior;
+            int PositionActual = 1;
+            while (PositionActual != pos)
+            {
+                Actual = Actual!.Siguiente;
+                PositionActual++;
+            }
+            return Actual;
+        }
+        else
+        {
+            return null;
         }
     }
 
@@ -117,7 +127,7 @@ public class Tube
         }
     }
 
-    public bool EstaCompleto()
+    public bool EstaCompleto() //Indica si el tubo esta resuelto
     {
         return CAPACIDAD_MAXIMA == CapasSeguidasIguales();
     }
@@ -157,7 +167,6 @@ public class Tube
         // Esta operacion devuelve true si se movio al menos una capa.
         return cantidadAMover > 0;
     }
-
 
 
 

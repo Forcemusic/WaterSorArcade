@@ -3,7 +3,7 @@
 
 namespace WaterSortArcade.Core;
 
-// Este nodo enlaza tubos; la inserción, búsqueda y recorrido corresponden a ListaEnlazadaTubos.
+// Este nodo enlaza tubos; 
 public class NodeTube
 {
     public Tube Tubo { get; }
@@ -15,8 +15,4 @@ public class NodeTube
         Tubo = tubo;
         Siguiente = null;
     }
-
-
-
-
 }

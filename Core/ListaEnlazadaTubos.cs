@@ -4,15 +4,15 @@ using System;
 
 namespace WaterSortArcade.Core;
 
-public class ListaEnlazadaTubos
+public class ListaEnlazadaTubos  //Esta clase representa la lista enlaza de tubos
 {
 
 
-    public NodeTube? Cabecera { get; private set; }
+    public NodeTube? Cabecera { get; private set; }  //La cabecera
 
-    public int Contador { get; private set; }
+    public int Contador { get; private set; } //El contador de elementos(tubos)
 
-    public ListaEnlazadaTubos()
+    public ListaEnlazadaTubos() //Constructor vacio
     {
         Cabecera = null;
         Contador = 0;
@@ -47,7 +47,7 @@ public class ListaEnlazadaTubos
         }
 
 
-        Contador += 1;
+        Contador ++;
     }
 
     //Devuelve el tubo en la posición indicada, numerada desde 1; devuelve null si no existe.
@@ -69,26 +69,6 @@ public class ListaEnlazadaTubos
 
     public bool EstaVacio() //Metodo para saber si el tubo esta vacio
     {
-        if (Cabecera== null)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        return Cabecera is null;
     }
-
-    public void mostrar()
-    {
-        NodeTube? Actual = Cabecera;
-
-        while (Actual != null)
-        {
-            Actual.Tubo.mostrar();
-            Actual = Actual.Siguiente;
-        }
-    }
-
-
 }

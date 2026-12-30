@@ -4,28 +4,33 @@
 namespace WaterSortArcade.Core;
 
 // Coordina las reglas del tablero usando la lista enlazada de tubos.
-
+// Con el diseño de 12 niveles fijos, recibirá la lista creada por Niveles.CrearNivel(nivel).
+// Al integrar esa carga, tubos ya no podrá permanecer readonly si se reemplaza la lista completa.
 public class WaterSortGame
 {
-    private readonly ListaEnlazadaTubos tubos;
+    private  ListaEnlazadaTubos tubos;
+    private int nivel;
 
-    public WaterSortGame()
+    public WaterSortGame(int Nivel)
     {
-        tubos = new ListaEnlazadaTubos(); // Aqui se crea la lista de tubos del juego.
-    } 
+        nivel = Nivel;
+        tubos = Niveles.CrearNivel(nivel); // Aqui se crea la lista de tubos del juego.
+    } // Nota creo que lo mas correspondiente seria llamar desde el constructor a la creacion de niveles para que tengamos un nivel de una vez y asi pueda permanecer readonly aunque no se como hariamos con reiniciar nivel.
 
+    // Agrega un tubo al tablero actual. 
     public void AgregarTubo(Tube tubo)
     {
-        tubos.InsercionAlInicio(tubo); // Aqui se ingresa un tubo para el juego.
+        tubos.InsercionAlFinal(tubo); // Aqui se ingresa un tubo para el juego.
     }
 
    
-    public Tube? ObtenerTubo(int posicion) //Esta funcion devolvera un tubo para futuros usos
+    // Devuelve el tubo de la posición solicitada; las posiciones comienzan en 1.
+    public Tube? ObtenerTubo(int posicion)
     {
         return tubos.DevolverTubo(posicion);
     }
 
-     // la siguiente funcion valida un movimiento y si se logra efecturar entonces devolvera true
+    // Valida las posiciones y delega el traslado al tubo origen. Devuelve true si hubo movimiento.
     public bool IntentarMovimiento(int posicionOrigen, int posicionDestino)
     {
         bool val = posicionDestino < 1 || posicionDestino > tubos.Contador || tubos.EstaVacio();
@@ -41,24 +46,33 @@ public class WaterSortGame
         return origen!.TransferirCapasA(tubos.DevolverTubo(posicionDestino));
     }
 
+    // Devuelve true cuando todos los tubos están vacíos o completos y puros.
     public bool EstaGanado()
     {
-        Tube? actual;
-        bool gano = true;
-        for (int i = 0; i < tubos.Contador; i++)
+        if (tubos.Cabecera == null)
         {
-            actual = tubos.DevolverTubo(i+1);
-            if (!(actual!.EstaVacio() || actual.EstaCompleto()))
-            {
-                gano = false;
-            }
-        }
+            return false; //Solo si no hay elementos.
 
-        return gano;
+        } else
+        {
+            Tube? actual;
+            bool gano = true;
+            for (int i = 0; i < tubos.Contador; i++)
+            {
+                actual = tubos.DevolverTubo(i + 1);
+                if (!(actual!.EstaVacio() || actual.EstaCompleto()))
+                {
+                    gano = false;
+                }
+            }
+
+            return gano;
+        }
 
     }
 
     
+    // Devuelve true si el tablero no está ganado y no existe ningún movimiento legal.
     public bool EstaBloqueado()
     {
         if (EstaGanado())
@@ -90,20 +104,13 @@ public class WaterSortGame
 
     }
 
-    /// <summary>
-    /// Reconstruye el tablero original del nivel.
-    /// Consejo: cuando exista LevelGenerator, conserva el nivel y la semilla inicial
-    /// y solicita generar de nuevo ese mismo tablero. El tiempo de partida no se reinicia aquí.
-    /// </summary>
     
-
     public void ReiniciarNivel()
     {
-        
+        tubos = Niveles.CrearNivel(nivel);
     }
 
-
-
+    // Comprueba si el origen puede trasladar capas al destino sin modificar el tablero.
     public bool MovimientoValido(Tube? origen, Tube? destino)
     {
         // Se rechaza si el destino es nulo, es el mismo tubo, el origen esta vacio o el destino esta lleno
